@@ -5,6 +5,9 @@ const mongoose = require('mongoose');
 // Local testing: USE_MEMORY_DB=true starts an in-memory MongoDB
 // (mongodb-memory-server, a dev dependency) and ignores MONGO_URI.
 async function connectDB() {
+  // Already connected (or connecting) — reuse it. This matters on
+  // Vercel, where one warm serverless instance serves many requests.
+  if (mongoose.connection.readyState === 1 || mongoose.connection.readyState === 2) return;
   let uri = process.env.MONGO_URI;
   if (process.env.USE_MEMORY_DB === 'true') {
     const { MongoMemoryServer } = require('mongodb-memory-server');
