@@ -1,47 +1,46 @@
-# Vera — Modern E-Commerce Platform
+# Vera — E-Commerce Store
 
-**CodeAlpha_EcommerceStore** — a premium, full-stack e-commerce platform built with Node.js, Express.js, MongoDB, React and Vite. A complete rebuild from zero of the original Vera internship project, keeping the same repository name.
+Vera is a full-stack e-commerce store I built with React, Node.js, Express and MongoDB.
 
-> **Live demo:** [https://vera-online-store.vercel.app](https://vera-online-store.vercel.app) — shop is live, seeded with 12 products.
->
-> **Live API:** [https://vera-api-c6b82.containers.snapdeploy.app](https://vera-api-c6b82.containers.snapdeploy.app) — e.g. `/api/health` returns `{"status":"ok"}` and `/api/products` lists 12 products.
->
-> Note: the free SnapDeploy container sleeps after 15 minutes idle, so the first visit after a pause takes about 60–90 seconds to wake.
+It started as my CodeAlpha internship project. When I audited the original code I found problems I didn't want in my portfolio: a checkout that pretended to take card payments but never charged anything, no validation on forms, no admin area, and a wishlist that only lived in the browser. So I rebuilt it from zero in the same repository.
+
+**Live demo:** https://vera-online-store.vercel.app
+**Live API:** https://code-alpha-ecommerce-store-alpha.vercel.app
 
 ## What it does
 
-Vera is a real shop, not a demo with fake buttons:
-
-- **Shop:** product grid with search (including autocomplete), category and price filters, sorting, pagination, quick add to cart, wishlist, product detail with image gallery, quantity selector, ratings and reviews, related products and recently viewed.
-- **Cart & checkout:** persistent cart, quantity updates, subtotal / shipping / total, real coupon codes (SAVE10 = 10% off, stored in the database), shipping address form with validation, order summary, free shipping over $100 (otherwise $9.99), order confirmation and order timeline. **Cash on Delivery only** — no card or PayPal, and no simulated payments.
-- **Account:** register / login / logout, profile and address management, password update, order history with detail and timeline, and a wishlist that lives on the account in the backend (not in localStorage).
-- **Admin dashboard:** overview with real stats computed from the database (revenue, orders, products, customers, recent orders, low stock), product CRUD, order management with status updates, customer list, coupon management, review moderation, and newsletter subscribers.
-- **Newsletter:** a real endpoint that stores subscribers in MongoDB.
+- **Shop:** search with autocomplete, filters by category and price, sorting, pagination, product pages with an image gallery, ratings and reviews, related products and recently viewed items.
+- **Cart and checkout:** the cart persists between visits. Real coupon codes (SAVE10 takes 10% off), an address form with validation, free shipping over $100. Payment is cash on delivery only — there is no card payment, real or fake.
+- **Accounts:** register, log in, manage profile and address, change password, see order history. The wishlist is stored on the account, in the database.
+- **Admin dashboard:** real numbers from the database (revenue, orders, products, customers), product CRUD, order status updates, customer list, coupon management, review moderation, newsletter subscribers.
+- **Newsletter:** signing up actually stores the email in MongoDB.
 
 ## Tech stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 18 + Vite, React Router, plain CSS, Context for auth/cart |
-| Backend | Node.js, Express.js, Mongoose |
+| Frontend | React 18 + Vite, React Router, plain CSS, Context for auth and cart |
+| Backend | Node.js, Express, Mongoose |
 | Database | MongoDB (Atlas in production, in-memory for local tests) |
 | Auth | JWT + bcryptjs (12 rounds) |
-| Security | Helmet with CSP, CORS restricted to the frontend origin, express-rate-limit, express-validator |
+| Security | Helmet with CSP, CORS restricted to the frontend origin, rate limiting, express-validator |
 
 ## Project structure
 
 ```
 vera/
 ├── backend/
+│   ├── api/index.js      # Vercel serverless entry point
+│   ├── vercel.json       # routes all requests to the API
 │   ├── src/
-│   │   ├── config/       # db.js, constants.js
+│   │   ├── config/       # db.js
 │   │   ├── controllers/  # auth, products, orders, admin
 │   │   ├── middleware/   # auth, validate, error
 │   │   ├── models/       # User, Product, Order, Coupon, Subscriber
 │   │   ├── routes/       # auth, products, orders, admin, coupons, newsletter
 │   │   ├── seed/seed.js  # 12 products, admin + user accounts, SAVE10 coupon
 │   │   ├── test/api.test.js
-│   │   └── server.js     # API only — never serves the frontend
+│   │   └── server.js     # API only — it never serves the frontend
 │   └── package.json
 ├── frontend/
 │   ├── src/
@@ -54,33 +53,25 @@ vera/
 └── README.md
 ```
 
-## Setup — local
+## Run it locally
 
-### 1. Backend
+### Backend
 
 ```bash
 cd backend
 npm install
 cp .env.example .env
 # Edit .env: set JWT_SECRET, and either MONGO_URI (Atlas) or USE_MEMORY_DB=true.
-# For seed accounts, set SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD and
-# SEED_USER_EMAIL / SEED_USER_PASSWORD to strong passwords you choose.
+# For the seed accounts, set SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD,
+# SEED_USER_EMAIL and SEED_USER_PASSWORD to passwords you choose.
 # The seed refuses to run if they are missing or still placeholders.
 npm run seed    # loads 12 products, 2 users and the SAVE10 coupon
 npm run dev     # API at http://localhost:5000
 ```
 
-Local testing without a MongoDB server:
+With `USE_MEMORY_DB=true` you don't need a MongoDB server. The server seeds the 12 products automatically on first start; otherwise it starts empty and logs a warning.
 
-```bash
-# in backend/.env
-USE_MEMORY_DB=true
-JWT_SECRET=<a long random secret>
-```
-
-With `USE_MEMORY_DB=true` the server seeds the 12 products automatically on first start (if the seed accounts are set in `.env`); otherwise it starts empty and logs a warning.
-
-### 2. Frontend
+### Frontend
 
 ```bash
 cd frontend
@@ -88,21 +79,21 @@ npm install
 npm run dev     # shop at http://localhost:5173
 ```
 
-In development Vite forwards `/api` to `http://localhost:5000`, so no API URL is needed. In production set `VITE_API_URL` to the deployed API URL (no trailing slash) — see `.env.example`.
+In development Vite forwards `/api` to `http://localhost:5000`, so no API URL is needed. In production, set `VITE_API_URL` to the deployed API URL (no trailing slash).
 
-### Tests
+## Tests
 
 ```bash
 cd backend
 npm test
 ```
 
-This starts the server with an in-memory database, seeds it, and checks health, products, search/filter/sort, auth validation, orders, stock decrease, oversell protection, admin CRUD, admin stats, wishlist persistence, reviews, coupons and newsletter. See `backend/src/test/api.test.js` for the full list.
+This starts the server with an in-memory database, seeds it and runs 33 checks: health, products, search, filters and sorting, auth validation, orders, stock decrease, oversell protection, admin CRUD and stats, wishlist persistence, reviews, coupons and newsletter. The full list is in `backend/src/test/api.test.js`.
 
-## API reference
+## API
 
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
+| Method | Endpoint | Auth | What it does |
+|--------|----------|------|--------------|
 | POST | /api/auth/register | — | Register |
 | POST | /api/auth/login | — | Login |
 | GET / PUT | /api/auth/profile | User | Profile |
@@ -114,57 +105,34 @@ This starts the server with an in-memory database, seeds it, and checks health, 
 | POST | /api/products/:id/reviews | User | Add a review |
 | POST | /api/orders | User | Place order (Cash on Delivery) |
 | GET | /api/orders/my | User | My orders |
-| GET | /api/orders/:id | User / Admin | Order detail |
-| GET | /api/orders | Admin | All orders |
-| PUT | /api/orders/:id/status | Admin | Update order status |
-| POST | /api/coupons/validate | — | Validate a coupon code |
+| GET | /api/orders/:id | User | Order detail |
 | GET | /api/admin/stats | Admin | Dashboard stats |
-| GET | /api/admin/customers | Admin | Customers |
-| GET / POST / PUT / DELETE | /api/admin/coupons | Admin | Coupons |
-| GET / DELETE | /api/admin/reviews | Admin | Review moderation |
+| GET | /api/admin/customers | Admin | Customer list |
+| GET / POST / PUT / DELETE | /api/admin/coupons | Admin | Coupon management |
+| GET | /api/admin/reviews | Admin | Review moderation |
 | GET | /api/admin/subscribers | Admin | Newsletter subscribers |
+| POST | /api/coupons/validate | User | Validate a coupon code |
 | POST | /api/newsletter/subscribe | — | Newsletter signup |
-
-## Screenshots
-
-TODO — add screenshots of the live demo (homepage, product page, cart/checkout, admin dashboard). The shop is live at https://vera-online-store.vercel.app, but no screenshots have been added to the README yet; do not treat this section as complete.
 
 ## Deployment
 
-Deployed live (2026-11-26): frontend on Vercel at https://vera-online-store.vercel.app, backend on SnapDeploy at https://vera-api-c6b82.containers.snapdeploy.app, database on MongoDB Atlas (`vera`).
+Frontend and backend both run on Vercel (free Hobby tier), database on MongoDB Atlas.
 
-Do **not** use Render — Render asks for a card even for the Free instance.
+**Backend:** a second Vercel project from this repo, root directory `backend`. It runs as a serverless function (`backend/api/index.js`) — there is no server to keep awake. Environment variables: `MONGO_URI`, `JWT_SECRET`, `CLIENT_URL` (the frontend URL), `NODE_ENV=production`. Do not set `USE_MEMORY_DB` in production.
 
-### Backend — SnapDeploy (free, no card)
+**Frontend:** a Vercel project from this repo, root directory `frontend`, build `npm run build`, output `dist`. Environment variable: `VITE_API_URL` — the backend URL, no trailing slash.
 
-1. Push this repo to GitHub as `CodeAlpha_EcommerceStore`.
-2. In MongoDB Atlas, create a free M0 cluster, a database user, network access `0.0.0.0/0`, and copy the connection string.
-3. In SnapDeploy, sign up with GitHub, Deploy → pick the repo, branch `master`/`main`, **Root directory: `backend`**, name e.g. `vera-api`, size Small (512 MB, free).
-4. Environment variables (in SnapDeploy only, never in chat or in the repo):
-   - `MONGO_URI` = Atlas connection string, database name `vera`
-   - `JWT_SECRET` = long random secret
-   - `CLIENT_URL` = your Vercel URL (update after the frontend is deployed)
-   - `NODE_ENV=production`
-   - Do **not** set `USE_MEMORY_DB` in production.
-5. Deploy, wait for RUNNING, then check `https://<name>.containers.snapdeploy.app/api/health` → `{"status":"ok"}`.
-6. Seed the database once, from your own computer: in `backend/`, set the same `MONGO_URI` in `.env` and run `npm run seed`. SnapDeploy has no shell, so seeding is done locally against Atlas.
-
-### Frontend — Vercel (free, no card)
-
-1. In Vercel, New Project → import the same repo, **Root directory: `frontend`**, build `npm run build`, output `dist`.
-2. Environment variable: `VITE_API_URL` = your SnapDeploy API URL, no trailing slash.
-3. Deploy, copy the Vercel URL.
-4. Go back to SnapDeploy and set `CLIENT_URL` to that Vercel URL, then redeploy the backend — otherwise the shop will be blocked by CORS.
+Seed once from your own computer: in `backend/`, put the same `MONGO_URI` in `.env` and run `npm run seed`.
 
 ## What I learned
 
-- A premium store is mostly invisible work: atomic stock updates, server-side price and coupon checks, and validation on every write — the UI is the easy part.
-- Wishlist, cart and auth state have to live in one place (Context + backend) or they drift apart, as the old Vera wishlist did.
-- Fake features are worse than missing ones: a card payment button that charges nothing, or a review count with no reviews, breaks trust faster than an empty state.
-- Deployment choices matter early: an API that serves the frontend from the same process cannot be split across hosts later without rework, so this rebuild keeps the backend API-only from the start.
+- Most of a store is invisible work: atomic stock updates, checking prices and coupons on the server, validating every write. The UI is the easy part.
+- Auth, cart and wishlist state have to live in one place (Context + backend) or they drift apart — that was one of the bugs in the original code.
+- A fake feature is worse than a missing one. A card payment button that charges nothing, or a review count with no reviews behind it, breaks trust faster than an empty state.
+- Keep the backend API-only from the start. The original project served the frontend from the same process, which made it hard to split across hosts later.
 
-## Notes / limits
+## Notes
 
-- Cash on Delivery only — there is no real payment provider.
-- The free SnapDeploy container sleeps after 15 minutes idle; the first visit after a pause takes about 60–90 seconds to wake.
-- Product photos are Unsplash URLs, not self-hosted.
+- Cash on delivery only — there is no payment provider.
+- Prices are in USD. Product photos are Unsplash URLs, not self-hosted.
+- Seed accounts come from `.env` only. There are no demo passwords in this repo.
